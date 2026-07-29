@@ -1,0 +1,5 @@
+{
+  "name": "Eaton AbleEdge Smart Breakers",
+  "render_readme": true,
+  "homeassistant": "2024.12.0"
+}

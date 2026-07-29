@@ -1,0 +1,71 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to an AbleEdge smart breaker",
+        "description": "Control an Eaton AbleEdge smart breaker over your local network. You need the breaker's IP address and its 32-byte unicast UDP key (64 hex characters), provisioned through Eaton's Smart Breaker API. See the integration documentation for how to obtain the key.",
+        "data": {
+          "host": "IP address",
+          "udp_key": "UDP key (64 hex characters)"
+        },
+        "data_description": {
+          "host": "The breaker's IP address on your local network. Give it a static DHCP lease.",
+          "udp_key": "The unicast UDP key provisioned to this breaker via the Eaton Smart Breaker API. Note that Eaton expires these keys after 7 days unless re-provisioned."
+        }
+      },
+      "reconfigure": {
+        "title": "Update breaker connection",
+        "description": "Update the breaker's IP address or its rotated UDP key.",
+        "data": {
+          "host": "IP address",
+          "udp_key": "UDP key (64 hex characters)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The breaker did not respond. Check the IP address, make sure Home Assistant is on the same network, and verify the UDP key is current (keys expire after 7 days unless re-provisioned).",
+      "invalid_key": "The UDP key must be exactly 64 hexadecimal characters (32 bytes).",
+      "unknown": "Unexpected error, see logs."
+    },
+    "abort": {
+      "already_configured": "This breaker is already configured.",
+      "reconfigure_successful": "Connection settings updated.",
+      "unique_id_mismatch": "The device at this address is a different breaker than the one originally configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "AbleEdge options",
+        "data": {
+          "scan_interval": "Polling interval (seconds)"
+        },
+        "data_description": {
+          "scan_interval": "How often to poll the breaker for status and metering data."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "feedback_mismatch": {
+        "name": "Handle feedback mismatch"
+      }
+    },
+    "sensor": {
+      "voltage_l1": { "name": "Voltage L1" },
+      "current_l1": { "name": "Current L1" },
+      "power_l1": { "name": "Power L1" },
+      "apparent_power_l1": { "name": "Apparent power L1" },
+      "energy_l1": { "name": "Energy L1" },
+      "voltage_l2": { "name": "Voltage L2" },
+      "current_l2": { "name": "Current L2" },
+      "power_l2": { "name": "Power L2" },
+      "apparent_power_l2": { "name": "Apparent power L2" },
+      "energy_l2": { "name": "Energy L2" },
+      "power": { "name": "Power" },
+      "frequency": { "name": "Frequency" },
+      "voltage_l1_l2": { "name": "Voltage L1-L2" }
+    }
+  }
+}
