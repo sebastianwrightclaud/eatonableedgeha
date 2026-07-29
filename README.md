@@ -68,7 +68,33 @@ The integration performs the EMLCP handshake (`GET_NEXT_SEQUENCE_NUMBER`) to ver
 2. Use the Smart Breaker API's UDP-key endpoints to generate and assign a **unicast key** to your breaker (the API can also issue a shared *broadcast* key, which this integration does not use).
 3. Paste the 64-hex-character key into the config flow.
 
-Because Eaton expires UDP keys after **7 days**, re-provision the key periodically and update it via the integration's **Reconfigure** option (no re-adding needed; entities are preserved). If the breaker stops responding after about a week, an expired key is the most likely cause.
+Because Eaton expires UDP keys after **7 days**, the key must be re-provisioned periodically. You have two options:
+
+- **Automatic rotation (recommended)** — see below.
+- **Manual** — re-provision the key yourself and update it via the integration's **Reconfigure** option (no re-adding needed; entities are preserved). If the breaker stops responding after about a week, an expired key is the most likely cause.
+
+## Automatic key rotation
+
+The integration can rotate the UDP key for you through Eaton's cloud Smart Breaker API. Runtime control stays 100% local; the cloud is contacted only to mint a fresh key (about once every 5 days).
+
+Configure it under **Settings → Devices & services → Eaton AbleEdge → Configure → Automatic UDP key rotation**:
+
+| Field | Meaning |
+|---|---|
+| API base URL | `https://api.em.eaton.com` unless Eaton directs you elsewhere |
+| Client ID / Client secret | Your application or organization service-account credentials from the Eaton developer portal (OAuth2 client-credentials) |
+| API subscription key | Sent as the `Em-Api-Subscription-Key` header, if your Eaton plan issues one |
+| Cloud device ID | Defaults to the breaker's local device ID, which is normally correct |
+
+How it works:
+
+1. Every 6 hours the integration checks the key's age. Once it reaches **5 days** (2 days before Eaton's expiry), it requests a new unicast key via the cloud API (`POST /udpKeys` / `POST /devices/{deviceId}/udpKeys`) — the cloud pushes the key to the breaker over the breaker's own connection.
+2. The new key is **verified with a local SBLCP handshake** before anything is committed. Only then is it swapped into the running client (no reload, no entity interruption) and persisted.
+3. If provisioning or verification fails, the old key stays in place, a **repair issue** appears in Home Assistant with the reason and current key age, and the integration retries at the next 6-hour check.
+
+You can trigger a rotation at any time with the **`eaton_ableedge.rotate_udp_key`** action (useful in automations or for testing credentials).
+
+> Note: the exact response schemas of Eaton's `udpKeys` endpoints sit behind their developer portal. The cloud client parses responses defensively (multiple candidate field names, hex or base64 key material) and the local handshake verification guarantees a bad guess can't break a working setup — but if rotation fails for you, please open an issue with debug logs so the client can be tightened against the real API.
 
 ## Troubleshooting
 

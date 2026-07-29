@@ -37,11 +37,36 @@
     "step": {
       "init": {
         "title": "AbleEdge options",
+        "menu_options": {
+          "polling": "Polling interval",
+          "key_rotation": "Automatic UDP key rotation"
+        }
+      },
+      "polling": {
+        "title": "Polling",
         "data": {
           "scan_interval": "Polling interval (seconds)"
         },
         "data_description": {
           "scan_interval": "How often to poll the breaker for status and metering data."
+        }
+      },
+      "key_rotation": {
+        "title": "Automatic UDP key rotation",
+        "description": "Eaton expires local UDP keys after 7 days. With Smart Breaker API (cloud) credentials configured here, the integration automatically provisions a fresh key every 5 days, verifies it locally against the breaker, and keeps working without manual intervention. Leave client ID and secret empty to disable automatic rotation.",
+        "data": {
+          "cloud_base_url": "API base URL",
+          "cloud_client_id": "Client ID",
+          "cloud_client_secret": "Client secret",
+          "cloud_subscription_key": "API subscription key (optional)",
+          "cloud_device_id": "Cloud device ID (optional)"
+        },
+        "data_description": {
+          "cloud_base_url": "Base URL of the Eaton Smart Breaker API. Leave the default unless Eaton directs you elsewhere.",
+          "cloud_client_id": "Application/service-account client ID from the Eaton developer portal.",
+          "cloud_client_secret": "The matching client secret.",
+          "cloud_subscription_key": "Sent as the Em-Api-Subscription-Key header if your Eaton plan requires one.",
+          "cloud_device_id": "The breaker's ID in the cloud API. Defaults to the breaker's local device ID, which is normally correct."
         }
       }
     }
@@ -66,6 +91,18 @@
       "power": { "name": "Power" },
       "frequency": { "name": "Frequency" },
       "voltage_l1_l2": { "name": "Voltage L1-L2" }
+    }
+  },
+  "issues": {
+    "key_rotation_failed": {
+      "title": "UDP key rotation failed for {name}",
+      "description": "{error}\n\nThe breaker keeps using its previous key (current age: {key_age_days} days). Eaton expires UDP keys after 7 days, so rotation must succeed before then. Check the cloud credentials in the integration options, or provision a key manually via the Eaton developer portal and enter it through Reconfigure. The integration retries automatically every 6 hours; you can retry immediately with the eaton_ableedge.rotate_udp_key action."
+    }
+  },
+  "services": {
+    "rotate_udp_key": {
+      "name": "Rotate UDP key",
+      "description": "Immediately provisions a fresh local UDP key via the Eaton cloud API for every breaker that has cloud credentials configured, verifies it against the breaker, and applies it."
     }
   }
 }

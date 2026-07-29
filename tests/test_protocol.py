@@ -110,18 +110,19 @@ class FakeBreakerNode(asyncio.DatagramProtocol):
         self.handle = sblcp.HandlePosition.OPEN
         self.transport: asyncio.DatagramTransport | None = None
         self.requests = 0
+        self.key = KEY  # swappable, to simulate cloud-driven key rotation
 
     def connection_made(self, transport: asyncio.BaseTransport) -> None:
         self.transport = transport  # type: ignore[assignment]
 
     def _reply(self, addr, seq: int, code: int, body: bytes) -> None:
         assert self.transport is not None
-        packet = sblcp.build_packet(sblcp.HEADER_START_NODE, seq, code, body, KEY)
+        packet = sblcp.build_packet(sblcp.HEADER_START_NODE, seq, code, body, self.key)
         self.transport.sendto(packet, addr)
 
     def datagram_received(self, data: bytes, addr) -> None:
         try:
-            packet = sblcp.parse_packet(data, KEY)
+            packet = sblcp.parse_packet(data, self.key)
         except sblcp.SblcpProtocolError:
             return  # real breakers silently drop unauthenticated datagrams
         if packet.start != sblcp.HEADER_START_COORDINATOR:
@@ -213,6 +214,14 @@ async def _run_client_scenario() -> None:
 
         new_pos = await client.async_set_handle_position(sblcp.HANDLE_TOGGLE)
         assert new_pos is sblcp.HandlePosition.OPEN
+
+        # Simulate a key rotation: the cloud pushes a new key to the breaker
+        # and the coordinator swaps it in live via update_key().
+        new_key = bytes(reversed(range(32)))
+        node.key = new_key
+        client.update_key(new_key)
+        status = await client.async_get_device_status()
+        assert status.handle_position is sblcp.HandlePosition.OPEN
     finally:
         client.close()
         transport.close()

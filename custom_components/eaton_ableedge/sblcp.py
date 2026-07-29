@@ -355,6 +355,19 @@ class SblcpClient:
         )
         self._protocol = protocol
 
+    def update_key(self, udp_key: bytes) -> None:
+        """Swap in a rotated UDP key.
+
+        The next request re-handshakes so the sequence number is re-synced
+        under the new key.
+        """
+        if len(udp_key) != UDP_KEY_LENGTH:
+            raise ValueError(
+                f"UDP key must be {UDP_KEY_LENGTH} bytes, got {len(udp_key)}"
+            )
+        self._udp_key = udp_key
+        self._next_sequence_number = None
+
     def close(self) -> None:
         """Close the UDP endpoint."""
         if self._protocol is not None and self._protocol.transport is not None:

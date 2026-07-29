@@ -60,6 +60,12 @@ class AbleEdgeCoordinator(DataUpdateCoordinator[AbleEdgeData]):
         )
         self.client = client
         self._last_energy: tuple[float, int, int] | None = None
+        # Snapshot of the options this entry was set up with; the update
+        # listener uses it to reload only on real option changes (key
+        # rotation updates entry *data* while the entry stays loaded).
+        self.setup_options: dict = dict(entry.options)
+        # Set after platform setup when rotation support is initialized.
+        self.rotation = None
 
     @property
     def device_id(self) -> str:
